@@ -50,3 +50,166 @@ Top 10 Most Important Features:
 46  sensor_12_roll_mean    0.009896
 62  sensor_20_roll_mean    0.009344
 26   sensor_2_roll_mean    0.007737
+
+
+
+Train model with clipping RUL =125 (x rolling mean/std and no kfold evaluation)
+2026-09-22 11:38:30,109 - INFO - MODEL EVALUATION RESULTS (FD001 Test Set)
+2026-09-22 11:38:30,109 - INFO - Root Mean Squared Error (RMSE): 18.1116 cycles
+2026-09-22 11:38:30,109 - INFO - Mean Absolute Error (MAE): 13.2036 cycles
+2026-09-22 11:38:30,109 - INFO - Coefficient Score (R2): 0.8100
+2026-09-22 11:38:30,109 - INFO - ====================================================================================================
+2026-09-22 11:38:30,109 - INFO - MODEL EVALUATION RESULTS (FD001 Test Set) <=125
+2026-09-22 11:38:30,109 - INFO - Root Mean Squared Error (RMSE):  17.3571 cycles
+2026-09-22 11:38:30,109 - INFO - Mean Absolute Error (MAE): 12.1737 cycles
+2026-09-22 11:38:30,109 - INFO - Coefficient Score (R2): 0.7922
+2026-09-22 11:38:30,110 - INFO - Sample prediction comparison (First 5 engine):
+   unit_number  true_rul  predicted_rul  error
+0            1       112          119.9    7.9
+1            2        98          119.3   21.3
+2            3        69           68.7   -0.3
+3            4        82           91.1    9.1
+4            5        91           98.3    7.3
+
+Top 10 Most Importance Features:
+      Feature  Importance
+13  sensor_11    0.569255
+11   sensor_9    0.127547
+6    sensor_4    0.074801
+14  sensor_12    0.041746
+9    sensor_7    0.026609
+16  sensor_14    0.025844
+17  sensor_15    0.021576
+23  sensor_21    0.017284
+4    sensor_2    0.016228
+5    sensor_3    0.015640
+
+
+
+2026-09-22 11:40:30,955 - INFO - Running 5-Fold GroupKFold Cross Validation
+2026-09-22 11:40:30,961 - INFO - ====================================================================================================
+2026-09-22 11:40:30,961 - INFO - Training Random Forest Regressor
+2026-09-22 11:40:31,712 - INFO - Fold 1 | Critical RSME: 19.9009 | Critical R2: 0.7720
+2026-09-22 11:40:31,713 - INFO - ====================================================================================================
+2026-09-22 11:40:31,713 - INFO - Training Random Forest Regressor
+2026-09-22 11:40:32,468 - INFO - Fold 2 | Critical RSME: 18.4732 | Critical R2: 0.8034
+2026-09-22 11:40:32,469 - INFO - ====================================================================================================
+2026-09-22 11:40:32,469 - INFO - Training Random Forest Regressor
+2026-09-22 11:40:33,239 - INFO - Fold 3 | Critical RSME: 19.2065 | Critical R2: 0.7876
+2026-09-22 11:40:33,240 - INFO - ====================================================================================================
+2026-09-22 11:40:33,240 - INFO - Training Random Forest Regressor
+2026-09-22 11:40:34,007 - INFO - Fold 4 | Critical RSME: 18.3837 | Critical R2: 0.8054
+2026-09-22 11:40:34,008 - INFO - ====================================================================================================
+2026-09-22 11:40:34,008 - INFO - Training Random Forest Regressor
+2026-09-22 11:40:34,763 - INFO - Fold 5 | Critical RSME: 18.5045 | Critical R2: 0.8028
+2026-09-22 11:40:34,763 - INFO - ====================================================================================================
+2026-09-22 11:40:34,763 - INFO - Cross Validation Summary (5-Fold)
+2026-09-22 11:40:34,763 - INFO - Overall     -> Avg RMSE: 18.8938 | Avg R2: 0.7942
+2026-09-22 11:40:34,763 - INFO - Critical ZN -> Avg RMSE: 18.8938 | Avg MAE: 13.8079 | Avg R2: 0.7942
+2026-09-22 11:40:34,763 - INFO - ====================================================================================================
+2026-09-22 11:40:34,763 - INFO - Training final production model on entire training dataset
+2026-09-22 11:40:35,737 - INFO - ====================================================================================================
+2026-09-22 11:40:35,738 - INFO - Top 10 Most Important Features:
+      Feature  Importance
+13  sensor_11    0.569255
+11   sensor_9    0.127547
+6    sensor_4    0.074801
+14  sensor_12    0.041746
+9    sensor_7    0.026609
+16  sensor_14    0.025844
+17  sensor_15    0.021576
+23  sensor_21    0.017284
+4    sensor_2    0.016228
+5    sensor_3    0.015640
+
+
+2026-09-22 11:43:37,038 - INFO - MODEL EVALUATION RESULTS (FD001 Test Set)
+2026-09-22 11:43:37,038 - INFO - Root Mean Squared Error (RMSE): 18.1116 cycles
+2026-09-22 11:43:37,038 - INFO - Mean Absolute Error (MAE): 13.2036 cycles
+2026-09-22 11:43:37,038 - INFO - Coefficient Score (R2): 0.8100
+2026-09-22 11:43:37,038 - INFO - ====================================================================================================
+2026-09-22 11:43:37,038 - INFO - MODEL EVALUATION RESULTS (FD001 Test Set) <=125
+2026-09-22 11:43:37,038 - INFO - Root Mean Squared Error (RMSE):  17.3571 cycles
+2026-09-22 11:43:37,038 - INFO - Mean Absolute Error (MAE): 12.1737 cycles
+2026-09-22 11:43:37,038 - INFO - Coefficient Score (R2): 0.7922
+2026-09-22 11:43:37,040 - INFO - Sample prediction comparison (First 5 engine):
+   unit_number  true_rul  predicted_rul  error
+0            1       112          119.9    7.9
+1            2        98          119.3   21.3
+2            3        69           68.7   -0.3
+3            4        82           91.1    9.1
+4            5        91           98.3    7.3
+
+2026-09-22 11:45:33,898 - INFO - Running 10-Fold GroupKFold Cross Validation
+2026-09-22 11:45:33,903 - INFO - ====================================================================================================
+2026-09-22 11:45:33,903 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:34,761 - INFO - Fold 1 | Critical RSME: 20.9688 | Critical R2: 0.7466
+2026-09-22 11:45:34,762 - INFO - ====================================================================================================
+2026-09-22 11:45:34,762 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:35,625 - INFO - Fold 2 | Critical RSME: 21.4977 | Critical R2: 0.7340
+2026-09-22 11:45:35,627 - INFO - ====================================================================================================
+2026-09-22 11:45:35,627 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:36,500 - INFO - Fold 3 | Critical RSME: 15.8145 | Critical R2: 0.8559
+2026-09-22 11:45:36,501 - INFO - ====================================================================================================
+2026-09-22 11:45:36,501 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:37,363 - INFO - Fold 4 | Critical RSME: 20.4317 | Critical R2: 0.7596
+2026-09-22 11:45:37,364 - INFO - ====================================================================================================
+2026-09-22 11:45:37,364 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:38,226 - INFO - Fold 5 | Critical RSME: 15.7563 | Critical R2: 0.8570
+2026-09-22 11:45:38,227 - INFO - ====================================================================================================
+2026-09-22 11:45:38,227 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:39,090 - INFO - Fold 6 | Critical RSME: 15.5361 | Critical R2: 0.8611
+2026-09-22 11:45:39,091 - INFO - ====================================================================================================
+2026-09-22 11:45:39,091 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:39,981 - INFO - Fold 7 | Critical RSME: 21.2498 | Critical R2: 0.7403
+2026-09-22 11:45:39,982 - INFO - ====================================================================================================
+2026-09-22 11:45:39,982 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:40,876 - INFO - Fold 8 | Critical RSME: 16.8806 | Critical R2: 0.8360
+2026-09-22 11:45:40,877 - INFO - ====================================================================================================
+2026-09-22 11:45:40,877 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:41,756 - INFO - Fold 9 | Critical RSME: 19.4105 | Critical R2: 0.7829
+2026-09-22 11:45:41,757 - INFO - ====================================================================================================
+2026-09-22 11:45:41,757 - INFO - Training Random Forest Regressor
+2026-09-22 11:45:42,641 - INFO - Fold 10 | Critical RSME: 17.7704 | Critical R2: 0.8180
+2026-09-22 11:45:42,641 - INFO - ====================================================================================================
+2026-09-22 11:45:42,641 - INFO - Cross Validation Summary (10-Fold)
+2026-09-22 11:45:42,641 - INFO - Overall     -> Avg RMSE: 18.5316 | Avg R2: 0.7991
+2026-09-22 11:45:42,641 - INFO - Critical ZN -> Avg RMSE: 18.5316 | Avg MAE: 13.6550 | Avg R2: 0.7991
+2026-09-22 11:45:42,641 - INFO - ====================================================================================================
+2026-09-22 11:45:42,641 - INFO - Training final production model on entire training dataset
+2026-09-22 11:45:43,604 - INFO - ====================================================================================================
+2026-09-22 11:45:43,606 - INFO - Top 10 Most Important Features:
+      Feature  Importance
+13  sensor_11    0.569255
+11   sensor_9    0.127547
+6    sensor_4    0.074801
+14  sensor_12    0.041746
+9    sensor_7    0.026609
+16  sensor_14    0.025844
+17  sensor_15    0.021576
+23  sensor_21    0.017284
+4    sensor_2    0.016228
+5    sensor_3    0.015640
+
+2026-09-22 11:46:18,703 - INFO - MODEL EVALUATION RESULTS (FD001 Test Set)
+2026-09-22 11:46:18,703 - INFO - Root Mean Squaion comparison (First 5 engine):
+   unit_number  true_rul  predicted_rul  error
+0            1       112          119.9    7.9
+1            2        98          119.3   21.3
+2            3        69           68.7   -0.3
+3            4        82           91.1    9.1
+4            5        91           98.3    7.3red Error (RMSE): 18.1116 cycles
+2026-09-22 11:46:18,703 - INFO - Mean Absolute Error (MAE): 13.2036 cycles
+2026-09-22 11:46:18,703 - INFO - Coefficient Score (R2): 0.8100
+2026-09-22 11:46:18,703 - INFO - ====================================================================================================
+2026-09-22 11:46:18,703 - INFO - MODEL EVALUATION RESULTS (FD001 Test Set) <=125
+2026-09-22 11:46:18,703 - INFO - Root Mean Squared Error (RMSE):  17.3571 cycles
+2026-09-22 11:46:18,703 - INFO - Mean Absolute Error (MAE): 12.1737 cycles
+2026-09-22 11:46:18,703 - INFO - Coefficient Score (R2): 0.7922
+2026-09-22 11:46:18,704 - INFO - Sample prediction comparison (First 5 engine):
+   unit_number  true_rul  predicted_rul  error
+0            1       112          119.9    7.9
+1            2        98          119.3   21.3
+2            3        69           68.7   -0.3
+3            4        82           91.1    9.1
+4            5        91           98.3    7.3
