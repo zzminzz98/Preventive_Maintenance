@@ -9,4 +9,4 @@ requests
 streamlit
 pytest
 shap
-matplotlib
+matplotlibhttpx2
