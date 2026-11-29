@@ -95,6 +95,13 @@ def evaluate_model():
         logger.info("Sample prediction comparison (First 5 engine):\n%s", comparison_df.head().to_string())
         logger.info("="*100)
 
+        # 8. Evaluate RUL that exceed 125
+        rul_col = 'remaining_cycles'
+        above_125 = (df_true_rul [rul_col] > 125).sum()
+        total_test = len(df_true_rul)
+
+        print(f"Test engine with RUL > 125: {above_125} out of {total_test} ({above_125/total_test*100:.1f}%)")
+
 
     except Exception as e:
         logger.error(f"Training pipeline failed due to an error: {e}")

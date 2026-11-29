@@ -1,0 +1,41 @@
+{
+  "model_version": "1.0.0",
+  "model_type": "RandomForestRegressor",
+  "random_seed": 42,
+  "created_at_utc": "2026-11-22T12:43:50.352091+00:00",
+  "feature_count": 24,
+  "features": [
+    "op_setting_1",
+    "op_setting_2",
+    "op_setting_3",
+    "sensor_1",
+    "sensor_2",
+    "sensor_3",
+    "sensor_4",
+    "sensor_5",
+    "sensor_6",
+    "sensor_7",
+    "sensor_8",
+    "sensor_9",
+    "sensor_10",
+    "sensor_11",
+    "sensor_12",
+    "sensor_13",
+    "sensor_14",
+    "sensor_15",
+    "sensor_16",
+    "sensor_17",
+    "sensor_18",
+    "sensor_19",
+    "sensor_20",
+    "sensor_21"
+  ],
+  "training_target_clip_upper": 125,
+  "metrics": {
+    "cv_5fold_overall_rmse": 18.893769457854585,
+    "cv_5fold_overall_r2": 0.7942476082878254,
+    "cv_5fold_crit_rmse": 18.893769457854585,
+    "cv_5fold_crit_mae": 13.80786833497209,
+    "cv_5fold_crit_r2": 0.7942476082878254
+  }
+}

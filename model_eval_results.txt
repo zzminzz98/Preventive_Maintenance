@@ -198,7 +198,10 @@ Top 10 Most Importance Features:
 1            2        98          119.3   21.3
 2            3        69           68.7   -0.3
 3            4        82           91.1    9.1
-4            5        91           98.3    7.3red Error (RMSE): 18.1116 cycles
+4            5        91           98.3    7.3
+
+2026-09-22 11:43:37,038 - INFO - MODEL EVALUATION RESULTS (FD001 Test Set)
+2026-09-22 11:43:37,038 - INFO - Root Mean Squared Error (RMSE): 18.1116 cycles
 2026-09-22 11:46:18,703 - INFO - Mean Absolute Error (MAE): 13.2036 cycles
 2026-09-22 11:46:18,703 - INFO - Coefficient Score (R2): 0.8100
 2026-09-22 11:46:18,703 - INFO - ====================================================================================================

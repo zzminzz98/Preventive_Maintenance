@@ -1,0 +1,5 @@
+{
+  "green_min": 100.0,
+  "yellow_min": 50.0,
+  "rationale": "Defaults (Green >= 100, Yellow 50-99, Red < 50) provide a ~2.5-3x buffer over ~17-18 cycle model error and align with FD001 125-cycle clipping."
+}
