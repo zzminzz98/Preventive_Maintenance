@@ -109,15 +109,32 @@ def _start_embedded_api() -> bool:
     module_name, _, attr = API_APP_SPEC.partition(":")
     target = getattr(importlib.import_module(module_name), attr or "app")
     app = target() if callable(target) and not hasattr(target, "router") else target
-    config = uvicorn.Config(app, host="127.0.0.1", port=EMBED_PORT, log_level="warning")
-    threading.Thread(target=uvicorn.Server(config).run, daemon=True).start()
-    for _ in range(50):
+    config = uvicorn.Config(app, host="127.0.0.1", port=EMBED_PORT, log_level="info")
+    server = uvicorn.Server(config)
+    errors: list[str] = []
+
+    def _run() -> None:
         try:
-            if requests.get(f"http://127.0.0.1:{EMBED_PORT}/health", timeout=1).ok:
+            server.run()
+        except BaseException as exc:  # report startup crashes to the page
+            errors.append(f"{type(exc).__name__}: {exc}")
+
+    threading.Thread(target=_run, daemon=True).start()
+    last = "no response"
+    for _ in range(100):
+        if errors:
+            raise RuntimeError(f"Embedded API crashed on startup: {errors[0]}")
+        try:
+            resp = requests.get(f"http://127.0.0.1:{EMBED_PORT}/health", timeout=1)
+            if resp.ok:
                 return True
-        except requests.RequestException:
-            time.sleep(0.2)
-    raise RuntimeError("Embedded API did not become healthy.")
+            last = f"/health returned {resp.status_code}: {resp.text[:300]}"
+        except requests.RequestException as exc:
+            last = str(exc)
+        time.sleep(0.3)
+    if server.should_exit or not server.started:
+        raise RuntimeError(f"Embedded API never started listening (last: {last}).")
+    raise RuntimeError(f"Embedded API started but unhealthy (last: {last}).")
 
 
 def extract_latest_engine_rows(
