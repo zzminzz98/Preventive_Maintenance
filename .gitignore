@@ -6,3 +6,12 @@
 # Local UI mockups and legacy dashboard script
 dashboard_mockup.png
 dashboard.py
+
+.streamlit/secrets.toml
+__pycache__/
+*.pyc
+.env
+
+__pycache__/
+*.py[cod]
+*$py.class
