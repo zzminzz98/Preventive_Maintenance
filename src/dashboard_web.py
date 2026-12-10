@@ -1,10 +1,17 @@
 import importlib
 import json
 import os
+import sys
 import threading
 import time
 from pathlib import Path
 from typing import Any
+
+# Streamlit puts only src/ on sys.path; add the repo root so `import src.api` works.
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+for _p in (_REPO_ROOT, Path(__file__).resolve().parent):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import pandas as pd
 import requests
@@ -29,8 +36,19 @@ TIER_SORT_ORDER = {"Red": 0, "Yellow": 1, "Green": 2}
 # Hosted mode: one process runs both the API and the dashboard (RUL_EMBED_API=1).
 # Set RUL_API_APP to "package.module:attribute" of your FastAPI app object, or of a
 # zero-argument factory such as create_app.
-EMBED_API = os.getenv("RUL_EMBED_API", "") == "1"
-API_APP_SPEC = os.getenv("RUL_API_APP", "src.api:create_app")
+def _setting(name: str, default: str = "") -> str:
+    """Read a setting from the environment, falling back to Streamlit secrets."""
+    value = os.getenv(name)
+    if value:
+        return value
+    try:
+        return str(st.secrets[name])
+    except Exception:
+        return default
+
+
+EMBED_API = _setting("RUL_EMBED_API") == "1"
+API_APP_SPEC = _setting("RUL_API_APP", "src.api:create_app")
 EMBED_PORT = 8000
 
 
