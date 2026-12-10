@@ -140,7 +140,7 @@ def train_model_w_kfold_evaluation(n_splits):
         logger.info("="*100)
         logger.info(f"Saving model artifact to {MODEL_FILENAME}")
         # Load trained model easily 
-        joblib.dump(final_model, MODEL_FILENAME) 
+        joblib.dump(final_model, MODEL_FILENAME, compress=3) 
         logger.info("Model saved successfully!")
 
         return {

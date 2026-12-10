@@ -1,7 +1,6 @@
 # Local environments and databases/models
 .venv/
 *.db
-*.pkl
 
 # Local UI mockups and legacy dashboard script
 dashboard_mockup.png
