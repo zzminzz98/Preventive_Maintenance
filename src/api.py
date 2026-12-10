@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from typing import Any
+
 import joblib
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -56,6 +57,35 @@ def _error_response(
     )
 
 
+def compute_uncertainty_band(predicted_rul: float, rmse: float) -> dict[str, float]:
+    """Compute an approximate +/- RMSE uncertainty band around predicted RUL."""
+    low = round(predicted_rul - rmse, 2)
+    high = round(predicted_rul + rmse, 2)
+    return {
+        "plus_minus_cycles": round(rmse, 2),
+        "lower_bound": low,
+        "upper_bound": high,
+    }
+
+
+def collect_range_warnings(
+    payload_dict: dict[str, float],
+    training_bounds: dict[str, tuple[float, float]] | None,
+) -> list[str]:
+    """Return non-blocking warnings for features outside observed training bounds."""
+    if not training_bounds:
+        return []
+    warnings: list[str] = []
+    for feat, val in payload_dict.items():
+        if feat in training_bounds:
+            low, high = training_bounds[feat]
+            if val < low or val > high:
+                warnings.append(
+                    f"{feat} ({val}) is outside training range [{low}, {high}]; prediction may extrapolate."
+                )
+    return warnings
+
+
 def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PATH) -> FastAPI:
     """Build and configure the FastAPI application instance."""
     app = FastAPI(
@@ -64,17 +94,6 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
         description="Advisory RUL predictions for NASA C-MAPSS FD001. Outputs are advisory only.",
     )
     register_validation_handler(app)
-
-    async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
-        """Format HTTPException responses into the standard error envelope."""
-        code = "SERVICE_UNAVAILABLE" if exc.status_code == 503 else "REQUEST_ERROR"
-        detail_msg = exc.detail if isinstance(exc.detail, str) else "Request could not be processed."
-        return _error_response(
-            status_code=exc.status_code,
-            code=code,
-            message=detail_msg,
-            details=[{"field": "service", "issue": detail_msg}],
-        )
 
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         """Return a safe JSON 500 response for unhandled exceptions."""
@@ -91,6 +110,20 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
         model, metadata = load_artifacts(model_path, metadata_path)
         feature_names: list[str] = list(metadata["features"])
         model_version: str = str(metadata.get("model_version", "unknown"))
+        clip_upper = metadata.get("training_target_clip_upper", 125)
+        metrics = metadata.get("metrics", {})
+        rmse = float(
+            metrics.get(
+                "cv_5fold_crit_rmse",
+                metrics.get("cv_5fold_overall_rmse", 18.0),
+            )
+        )
+        raw_bounds = metadata.get("training_bounds")
+        training_bounds: dict[str, tuple[float, float]] | None = (
+            {k: (float(v[0]), float(v[1])) for k, v in raw_bounds.items()}
+            if isinstance(raw_bounds, dict)
+            else None
+        )
         FeaturePayload = build_feature_schema(feature_names)
         green_min, yellow_min = load_thresholds()
         load_error: str | None = None
@@ -99,6 +132,9 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
         metadata = {}
         feature_names = []
         model_version = "unavailable"
+        clip_upper = 125
+        rmse = 18.0
+        training_bounds = None
         FeaturePayload = None
         green_min, yellow_min = 100.0, 50.0
         load_error = str(exc)
@@ -124,7 +160,7 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
             "model_version": model_version,
             "model_type": metadata.get("model_type", type(model).__name__),
             "random_seed": metadata.get("random_seed"),
-            "training_target_clip_upper": metadata.get("training_target_clip_upper"),
+            "training_target_clip_upper": clip_upper,
             "feature_count": len(feature_names),
             "features": feature_names,
             "metrics": metadata.get("metrics", {}),
@@ -135,14 +171,12 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
         """Predict RUL, risk tier, and top feature for a single engine record."""
         return _predict_single(payload.model_dump())
 
-
     @app.post("/predict/batch")
     def predict_batch(payloads: list[FeaturePayload]) -> list[dict[str, Any]]:  # type: ignore[valid-type]
         """Predict RUL, risk tier, and top feature for a batch of engine records."""
         if not payloads:
-                raise HTTPException(status_code=422, detail="Batch request must contain at least one record.")
+            raise HTTPException(status_code=422, detail="Batch request must contain at least one record.")
         return [_predict_single(item.model_dump()) for item in payloads]
-
 
     def _predict_single(payload_dict: dict[str, float]) -> dict[str, Any]:
         if model is None or FeaturePayload is None:
@@ -150,13 +184,22 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
         row_df = pd.DataFrame([payload_dict])[feature_names]
         pred_val = float(model.predict(row_df)[0])
         assessment = classify_rul(pred_val, green_min=green_min, yellow_min=yellow_min)
+        tier = assessment["risk_tier"]
+        action = assessment["recommended_action"]
         top_feat = get_top_feature_for_row(model, feature_names, row_df)
+        warnings = collect_range_warnings(payload_dict, training_bounds)
         return {
             "predicted_rul": round(pred_val, 2),
-            "risk_tier": assessment["risk_tier"],
-            "recommended_action": assessment["recommended_action"],
-            "model_version": model_version,
+            "uncertainty_band": compute_uncertainty_band(pred_val, rmse),
+            "risk_tier": tier,
+            "recommended_action": action,
             "most_important_feature": top_feat,
+            "warnings": warnings,
+            "model_version": model_version,
+            "advisory_note": (
+                f"Advisory estimate only; targets clipped at {clip_upper} cycles "
+                f"(saturation near {clip_upper})."
+            ),
         }
 
     return app

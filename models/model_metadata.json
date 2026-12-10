@@ -2,7 +2,7 @@
   "model_version": "1.0.0",
   "model_type": "RandomForestRegressor",
   "random_seed": 42,
-  "created_at_utc": "2026-11-22T12:43:50.352091+00:00",
+  "created_at_utc": "2026-11-29T12:51:36.360286+00:00",
   "feature_count": 24,
   "features": [
     "op_setting_1",
