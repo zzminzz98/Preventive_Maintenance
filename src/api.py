@@ -128,6 +128,8 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
 
     try:
         model, metadata = load_artifacts(model_path, metadata_path)
+        if hasattr(model, "n_jobs"):
+            model.n_jobs = 1  # avoid parallel start-up cost on small requests
         feature_names: list[str] = list(metadata["features"])
         model_version: str = str(metadata.get("model_version", "unknown"))
         clip_upper = metadata.get("training_target_clip_upper", 125)
@@ -189,7 +191,7 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
     @app.post("/predict", dependencies=[Depends(require_api_key)])
     def predict_single(payload: FeaturePayload) -> dict[str, Any]:  # type: ignore[valid-type]
         """Predict RUL, risk tier, and top feature for a single engine record."""
-        return _predict_single(payload.model_dump())
+        return _predict_many([payload.model_dump()])[0]
 
     @app.post("/predict/batch", dependencies=[Depends(require_api_key)])
     def predict_batch(payloads: list[FeaturePayload]) -> list[dict[str, Any]]:  # type: ignore[valid-type]
@@ -198,31 +200,35 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
             raise HTTPException(status_code=422, detail="Batch request must contain at least one record.")
         if len(payloads) > get_max_batch_size():
             raise ApiError(413, "PAYLOAD_TOO_LARGE", f"Batch exceeds {get_max_batch_size()} records.")
-        return [_predict_single(item.model_dump()) for item in payloads]
+        return _predict_many([item.model_dump() for item in payloads])
 
-    def _predict_single(payload_dict: dict[str, float]) -> dict[str, Any]:
-        if model is None or FeaturePayload is None:
-            raise HTTPException(status_code=503, detail="Model artifact is not loaded.")
-        row_df = pd.DataFrame([payload_dict])[feature_names]
-        pred_val = float(model.predict(row_df)[0])
+    def _result_for(payload_dict: dict[str, float], pred_val: float, row_df: pd.DataFrame) -> dict[str, Any]:
+        """Build the response dict for one record from its predicted RUL."""
         assessment = classify_rul(pred_val, green_min=green_min, yellow_min=yellow_min)
-        tier = assessment["risk_tier"]
-        action = assessment["recommended_action"]
-        top_feat = get_top_feature_for_row(model, feature_names, row_df)
-        warnings = collect_range_warnings(payload_dict, training_bounds)
         return {
             "predicted_rul": round(pred_val, 2),
             "uncertainty_band": compute_uncertainty_band(pred_val, rmse),
-            "risk_tier": tier,
-            "recommended_action": action,
-            "most_important_feature": top_feat,
-            "warnings": warnings,
+            "risk_tier": assessment["risk_tier"],
+            "recommended_action": assessment["recommended_action"],
+            "most_important_feature": get_top_feature_for_row(model, feature_names, row_df),
+            "warnings": collect_range_warnings(payload_dict, training_bounds),
             "model_version": model_version,
             "advisory_note": (
                 f"Advisory estimate only; targets clipped at {clip_upper} cycles "
                 f"(saturation near {clip_upper})."
             ),
         }
+
+    def _predict_many(payload_dicts: list[dict[str, float]]) -> list[dict[str, Any]]:
+        """Predict a list of records with a single model call."""
+        if model is None or FeaturePayload is None:
+            raise HTTPException(status_code=503, detail="Model artifact is not loaded.")
+        batch_df = pd.DataFrame(payload_dicts)[feature_names]
+        preds = model.predict(batch_df)
+        return [
+            _result_for(p, float(v), batch_df.iloc[[i]])
+            for i, (p, v) in enumerate(zip(payload_dicts, preds))
+        ]
 
     return app
 

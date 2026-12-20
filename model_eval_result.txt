@@ -1,0 +1,15 @@
+=== NASA C-MAPSS FD001 Expanded Evaluation Report (FR-07) ===
+
+[cv_5fold]
+  full (n=20631): RMSE=18.9023, MAE=13.8074, R2=0.7943
+  critical (n=20631): RMSE=18.9023, MAE=13.8074, R2=0.7943
+
+[cv_10fold]
+  full (n=20631): RMSE=18.6754, MAE=13.6540, R2=0.7992
+  critical (n=20631): RMSE=18.6754, MAE=13.6540, R2=0.7992
+
+[Capstone I Tables 2 & 3 Tolerance Check]
+  - [PASS] cv_5fold.full.rmse: actual=18.9023, ref=18.8900, diff=0.0123, tol=0.5
+  - [PASS] cv_10fold.full.rmse: actual=18.6754, ref=18.5300, diff=0.1454, tol=0.5
+
+Note: training labels are clipped at 125, so every cross-validation label is <= 125 and the critical slice equals the full slice by construction.

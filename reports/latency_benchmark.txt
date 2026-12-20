@@ -1,0 +1,5 @@
+=== Latency Benchmark Summary (NFR-01) ===
+single_1_engine (n=30): mean=12.539 ms, median=12.448 ms, p95=13.139 ms, max=13.315 ms
+batch_100_engines (n=30): mean=694.55 ms, median=694.087 ms, p95=707.114 ms, max=721.424 ms
+Measured in-process with FastAPI TestClient (no network), real model, warm-up excluded.
+
