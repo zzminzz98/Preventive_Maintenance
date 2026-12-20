@@ -3,13 +3,15 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 import numpy as np
 import pandas as pd
 
 from src.risk_tier import classify_rul, load_thresholds
 from src.validation import build_feature_schema, register_validation_handler
+
+from src.security import get_configured_api_key, get_max_batch_size, is_api_key_valid
 
 MODEL_PATH = Path("random_forest_baseline.pkl")
 METADATA_PATH = Path("models/model_metadata.json")
@@ -106,6 +108,24 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
 
     app.add_exception_handler(Exception, unhandled_exception_handler)
 
+    class ApiError(Exception):
+        """Raised by routes and dependencies to return a standard JSON error."""
+
+        def __init__(self, status_code: int, code: str, message: str):
+            """Store the HTTP status, error code and message."""
+            self.status_code, self.code, self.message = status_code, code, message
+
+    async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
+        """Return the standard JSON error body for an ApiError."""
+        return _error_response(exc.status_code, exc.code, exc.message)
+    
+    app.add_exception_handler(ApiError, api_error_handler)
+    
+    def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
+        """Enforce the optional API key; the key is read on every request."""
+        if not is_api_key_valid(x_api_key, get_configured_api_key()):
+            raise ApiError(401, "UNAUTHORIZED", "Missing or invalid API key.")
+
     try:
         model, metadata = load_artifacts(model_path, metadata_path)
         feature_names: list[str] = list(metadata["features"])
@@ -166,16 +186,18 @@ def create_app(model_path: Path = MODEL_PATH, metadata_path: Path = METADATA_PAT
             "metrics": metadata.get("metrics", {}),
         }
 
-    @app.post("/predict")
+    @app.post("/predict", dependencies=[Depends(require_api_key)])
     def predict_single(payload: FeaturePayload) -> dict[str, Any]:  # type: ignore[valid-type]
         """Predict RUL, risk tier, and top feature for a single engine record."""
         return _predict_single(payload.model_dump())
 
-    @app.post("/predict/batch")
+    @app.post("/predict/batch", dependencies=[Depends(require_api_key)])
     def predict_batch(payloads: list[FeaturePayload]) -> list[dict[str, Any]]:  # type: ignore[valid-type]
         """Predict RUL, risk tier, and top feature for a batch of engine records."""
         if not payloads:
             raise HTTPException(status_code=422, detail="Batch request must contain at least one record.")
+        if len(payloads) > get_max_batch_size():
+            raise ApiError(413, "PAYLOAD_TOO_LARGE", f"Batch exceeds {get_max_batch_size()} records.")
         return [_predict_single(item.model_dump()) for item in payloads]
 
     def _predict_single(payload_dict: dict[str, float]) -> dict[str, Any]:
